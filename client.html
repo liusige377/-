@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LNG配送 - 客户端</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a365d 0%, #2d3748 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .header {
+            background: linear-gradient(135deg, #2b6cb0, #3182ce);
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 { font-size: 18px; margin-bottom: 5px; }
+        .header .company { font-size: 12px; opacity: 0.9; }
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: #fff;
+        }
+        .user-info .name { font-weight: bold; color: #2b6cb0; }
+        .logout-btn { color: #e53e3e; cursor: pointer; }
+        
+        /* 登录/注册页 */
+        .auth-page { padding: 20px; }
+        .auth-box {
+            background: #fff;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .auth-box h2 { text-align: center; color: #2b6cb0; margin-bottom: 20px; }
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+        .auth-tab.active { color: #2b6cb0; border-color: #2b6cb0; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 5px; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+        .form-group textarea { height: 60px; resize: none; }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .btn-primary { background: linear-gradient(135deg, #2b6cb0, #3182ce); color: #fff; }
+        .btn-success { background: linear-gradient(135deg, #38a169, #48bb78); color: #fff; }
+        .btn-code {
+            background: #ed8936;
+            color: #fff;
+            padding: 12px;
+            font-size: 13px;
+        }
+        .code-row { display: flex; gap: 10px; }
+        .code-row input { flex: 1; }
+        .auth-hint {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        /* 主页面 */
+        .main-page { display: none; }
+        .content { padding: 15px; padding-bottom: 70px; }
+        
+        /* 订单卡片 */
+        .order-card {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        .order-card h3 {
+            font-size: 15px;
+            color: #2b6cb0;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-item { margin-bottom: 12px; }
+        .form-item label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+        .form-item input, .form-item textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .form-item textarea { height: 70px; resize: none; }
+        
+        /* 订单列表 */
+        .order-item {
+            background: #fff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+        }
+        .order-item.status-0 { border-color: #ed8936; }
+        .order-item.status-1 { border-color: #3182ce; }
+        .order-item.status-2 { border-color: #38a169; }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .order-id { font-weight: bold; }
+        .order-status {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+        .status-0 { background: #feebc8; color: #c05621; }
+        .status-1 { background: #bee3f8; color: #2b6cb0; }
+        .status-2 { background: #c6f6d5; color: #276749; }
+        .order-detail { font-size: 13px; color: #666; line-height: 1.7; }
+        .order-amount {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #eee;
+            color: #e53e3e;
+            font-weight: bold;
+        }
+        
+        /* Tab导航 */
+        .tab-bar {
+            display: flex;
+            background: #fff;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            border-top: 1px solid #eee;
+        }
+        .tab-item {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 11px;
+            color: #666;
+        }
+        .tab-item.active { color: #2b6cb0; }
+        .tab-item span { font-size: 20px; display: block; margin-bottom: 3px; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .empty-state span { font-size: 40px; display: block; margin-bottom: 10px; }
+        
+        /* 弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            width: 90%;
+            max-width: 350px;
+        }
+        .modal-title { font-size: 16px; text-align: center; margin-bottom: 15px; }
+        
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录/注册页 -->
+    <div class="auth-page" id="authPage">
+        <div class="auth-box">
+            <h2>🏭 LNG配送服务</h2>
+            <div class="auth-tabs">
+                <div class="auth-tab active" onclick="switchAuthTab('login')">登录</div>
+                <div class="auth-tab" onclick="switchAuthTab('register')">注册</div>
+            </div>
+            
+            <!-- 登录 -->
+            <div class="tab-content active" id="tab-login">
+                <div class="form-group">
+                    <label>手机号</label>
+                    <input type="tel" id="loginPhone" placeholder="请输入手机号" maxlength="11">
+                </div>
+                <div class="form-group">
+                    <label>验证码</label>
+                    <div class="code-row">
+                        <input type="text" id="loginCode" placeholder="验证码" maxlength="6">
+                        <button class="btn btn-code" onclick="sendCode('login')">获取验证码</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="doLogin()">登录</button>
+            </div>
+            
+            <!-- 注册 -->
+            <div class="tab-content" id="tab-register">
+                <div class="form-group">
+                    <label>客户名称/公司名 *</label>
+                    <input type="text" id="regName" placeholder="请输入客户名称">
+                </div>
+                <div class="form-group">
+                    <label>手机号 *</label>
+                    <input type="tel" id="regPhone" placeholder="请输入手机号" maxlength="11">
+                </div>
+                <div class="form-group">
+                    <label>收货地址 *</label>
+                    <input type="text" id="regAddress" placeholder="请输入详细收货地址">
+                </div>
+                <div class="form-group">
+                    <label>联系人</label>
+                    <input type="text" id="regContact" placeholder="请输入联系人姓名">
+                </div>
+                <div class="form-group">
+                    <label>联系电话 *</label>
+                    <input type="tel" id="regContactPhone" placeholder="请输入联系电话">
+                </div>
+                <div class="form-group">
+                    <label>备注（备注公司名称等）</label>
+                    <textarea id="regRemark" placeholder="可备注公司全称、纳税人识别号等信息"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>验证码 *</label>
+                    <div class="code-row">
+                        <input type="text" id="regCode" placeholder="验证码" maxlength="6">
+                        <button class="btn btn-code" onclick="sendCode('register')">获取验证码</button>
+                    </div>
+                </div>
+                <button class="btn btn-success" onclick="doRegister()">提交注册申请</button>
+                <p class="auth-hint">提交后需等待后台审核，审核通过即可登录</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主页面 -->
+    <div class="main-page" id="mainPage">
+        <div class="header">
+            <h1>🏭 LNG配送服务</h1>
+            <div class="company">成都市鑫腾飞气体有限公司</div>
+        </div>
+        
+        <div class="user-info">
+            <div>
+                <span class="name" id="userName">客户</span>
+                <div style="font-size:11px;color:#666;" id="userPhone">-</div>
+            </div>
+            <div class="logout-btn" onclick="logout()">退出</div>
+        </div>
+        
+        <div class="content">
+            <div class="tab-content" id="main-order">
+                <div class="order-card">
+                    <h3>📝 下单配送</h3>
+                    <div class="form-item">
+                        <label>预估需求量（方）</label>
+                        <input type="number" id="amount" placeholder="请输入需要的LNG数量">
+                    </div>
+                    <div class="form-item">
+                        <label>收货地址</label>
+                        <input type="text" id="address" placeholder="请输入详细收货地址">
+                    </div>
+                    <div class="form-item">
+                        <label>联系人</label>
+                        <input type="text" id="contact" placeholder="请输入联系人姓名">
+                    </div>
+                    <div class="form-item">
+                        <label>联系电话</label>
+                        <input type="tel" id="contactPhone" placeholder="请输入联系电话">
+                    </div>
+                    <div class="form-item">
+                        <label>期望送货时间</label>
+                        <input type="datetime-local" id="expectTime">
+                    </div>
+                    <div class="form-item">
+                        <label>备注</label>
+                        <textarea id="remark" placeholder="特殊要求或注意事项"></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="submitOrder()">提交订单</button>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="main-orders" style="display:none;">
+                <h3 style="color:#fff;margin-bottom:15px;">📋 我的订单</h3>
+                <div id="orderList"></div>
+            </div>
+        </div>
+        
+        <div class="tab-bar">
+            <div class="tab-item active" onclick="switchMainTab('order')">
+                <span>📝</span>下单
+            </div>
+            <div class="tab-item" onclick="switchMainTab('orders')">
+                <span>📋</span>订单
+            </div>
+        </div>
+    </div>
+    
+    <!-- 订单详情弹窗 -->
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <div class="modal-title">订单详情</div>
+            <div id="orderDetail"></div>
+            <button class="btn btn-primary" style="margin-top:15px;" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        let currentUser = null;
+        let codeTimer = null;
+        let codeCountdown = 0;
+        
+        // 检查登录状态
+        function checkLogin() {
+            const saved = localStorage.getItem('lng_client_login');
+            if (saved) {
+                currentUser = JSON.parse(saved);
+                showMainPage();
+            }
+        }
+        
+        // 切换登录/注册tab
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'login') {
+                document.querySelectorAll('.auth-tab')[0].classList.add('active');
+                document.getElementById('tab-login').classList.add('active');
+            } else {
+                document.querySelectorAll('.auth-tab')[1].classList.add('active');
+                document.getElementById('tab-register').classList.add('active');
+            }
+        }
+        
+        // 发送验证码
+        function sendCode(type) {
+            const phone = type === 'login' 
+                ? document.getElementById('loginPhone').value.trim()
+                : document.getElementById('regPhone').value.trim();
+            
+            if (!phone || phone.length !== 11) {
+                showToast('请输入正确的手机号');
+                return;
+            }
+            
+            showToast('验证码已发送');
+            codeCountdown = 60;
+            const btn = document.querySelectorAll('.btn-code')[type === 'login' ? 0 : 1];
+            btn.disabled = true;
+            
+            codeTimer = setInterval(() => {
+                codeCountdown--;
+                btn.textContent = codeCountdown + '秒';
+                if (codeCountdown <= 0) {
+                    clearInterval(codeTimer);
+                    btn.disabled = false;
+                    btn.textContent = '获取验证码';
+                }
+            }, 1000);
+        }
+        
+        // 登录
+        function doLogin() {
+            const phone = document.getElementById('loginPhone').value.trim();
+            const code = document.getElementById('loginCode').value.trim();
+            
+            if (!phone || phone.length !== 11) {
+                showToast('请输入正确的手机号');
+                return;
+            }
+            if (!code) {
+                showToast('请输入验证码');
+                return;
+            }
+            
+            // 查找客户
+            const client = LNG_DB.getClientByPhone(phone);
+            if (!client) {
+                showToast('该手机号未注册，请先注册');
+                switchAuthTab('register');
+                return;
+            }
+            
+            if (client.status !== '正常') {
+                showToast('账号状态异常，请联系管理员');
+                return;
+            }
+            
+            currentUser = client;
+            localStorage.setItem('lng_client_login', JSON.stringify(client));
+            showMainPage();
+        }
+        
+        // 注册
+        function doRegister() {
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const address = document.getElementById('regAddress').value.trim();
+            const contact = document.getElementById('regContact').value.trim();
+            const contactPhone = document.getElementById('regContactPhone').value.trim();
+            const remark = document.getElementById('regRemark').value.trim();
+            const code = document.getElementById('regCode').value.trim();
+            
+            if (!name) { showToast('请输入客户名称'); return; }
+            if (!phone || phone.length !== 11) { showToast('请输入正确的手机号'); return; }
+            if (!address) { showToast('请输入收货地址'); return; }
+            if (!contactPhone) { showToast('请输入联系电话'); return; }
+            if (!code) { showToast('请输入验证码'); return; }
+            
+            // 提交注册申请
+            const result = LNG_DB.submitClientApplication({
+                name, phone, address, contact, contactPhone, remark
+            });
+            
+            if (result.success) {
+                showToast('申请已提交，请等待审核！');
+                // 清空表单
+                document.getElementById('regName').value = '';
+                document.getElementById('regPhone').value = '';
+                document.getElementById('regAddress').value = '';
+                document.getElementById('regContact').value = '';
+                document.getElementById('regContactPhone').value = '';
+                document.getElementById('regRemark').value = '';
+                document.getElementById('regCode').value = '';
+                // 切换到登录页
+                setTimeout(() => switchAuthTab('login'), 1500);
+            } else {
+                showToast(result.msg);
+            }
+        }
+        
+        // 显示主页面
+        function showMainPage() {
+            document.getElementById('authPage').style.display = 'none';
+            document.getElementById('mainPage').style.display = 'block';
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userPhone').textContent = currentUser.phone;
+            
+            // 自动填充
+            document.getElementById('contact').value = currentUser.contact || '';
+            document.getElementById('contactPhone').value = currentUser.contactPhone || currentUser.phone || '';
+            document.getElementById('address').value = currentUser.address || '';
+            
+            loadOrders();
+        }
+        
+        // 退出
+        function logout() {
+            localStorage.removeItem('lng_client_login');
+            location.reload();
+        }
+        
+        // 切换主tab
+        function switchMainTab(tab) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            event.target.closest('.tab-item').classList.add('active');
+            
+            document.querySelectorAll('#main-order, #main-orders').forEach(c => c.style.display = 'none');
+            document.getElementById('main-' + tab).style.display = 'block';
+            
+            if (tab === 'orders') loadOrders();
+        }
+        
+        // 提交订单
+        function submitOrder() {
+            const amount = document.getElementById('amount').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const contact = document.getElementById('contact').value.trim();
+            const contactPhone = document.getElementById('contactPhone').value.trim();
+            const expectTime = document.getElementById('expectTime').value;
+            const remark = document.getElementById('remark').value.trim();
+            
+            if (!amount || amount <= 0) { showToast('请输入需求量'); return; }
+            if (!address) { showToast('请输入收货地址'); return; }
+            if (!contact) { showToast('请输入联系人'); return; }
+            if (!contactPhone) { showToast('请输入联系电话'); return; }
+            
+            // 更新客户信息
+            LNG_DB.updateClient(currentUser.id, { address, contact, contactPhone });
+            currentUser.address = address;
+            currentUser.contact = contact;
+            currentUser.contactPhone = contactPhone;
+            localStorage.setItem('lng_client_login', JSON.stringify(currentUser));
+            
+            const order = LNG_DB.createOrder({
+                clientId: currentUser.id,
+                clientName: currentUser.name,
+                clientPhone: currentUser.phone,
+                address: address,
+                contact: contact,
+                contactPhone: contactPhone,
+                amount: parseFloat(amount),
+                expectTime: expectTime || null,
+                remark: remark,
+                status: '待确认',
+                actualAmount: null,
+                amountMoney: null,
+                estimatedTime: null,
+                driverId: null,
+                driverName: null,
+                completedAt: null
+            });
+            
+            showToast('订单提交成功！');
+            
+            // 清空表单
+            document.getElementById('amount').value = '';
+            document.getElementById('remark').value = '';
+            document.getElementById('expectTime').value = '';
+            
+            switchMainTab('orders');
+        }
+        
+        // 加载订单
+        function loadOrders() {
+            const orders = LNG_DB.getOrdersByClient(currentUser.id);
+            orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            
+            const list = document.getElementById('orderList');
+            
+            if (orders.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state" style="background:#fff;border-radius:12px;">
+                        <span>📋</span>
+                        <p>暂无订单</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            orders.forEach(o => {
+                const statusClass = o.status === '待确认' ? '0' : o.status === '配送中' ? '1' : '2';
+                const price = LNG_DB.getClientPrice(currentUser.id);
+                
+                html += `
+                    <div class="order-item status-${statusClass}" onclick="showOrderDetail('${o.id}')">
+                        <div class="order-header">
+                            <span class="order-id">${o.id}</span>
+                            <span class="order-status status-${statusClass}">${o.status}</span>
+                        </div>
+                        <div class="order-detail">
+                            <div>📍 ${o.address}</div>
+                            <div>📦 预估：${o.amount}方</div>
+                            ${o.estimatedTime ? `<div>⏰ 预计送达：${o.estimatedTime}</div>` : ''}
+                            ${o.actualAmount ? `<div>✅ 实际送货：${o.actualAmount}方</div>` : ''}
+                            ${o.amountMoney ? `<div>💰 单价：${price}元/方</div>` : ''}
+                            ${o.amountMoney ? `<div class="order-amount">总计：¥${o.amountMoney.toFixed(2)}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            list.innerHTML = html;
+        }
+        
+        // 显示订单详情
+        function showOrderDetail(orderId) {
+            const orders = LNG_DB.getOrdersByClient(currentUser.id);
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            const price = LNG_DB.getClientPrice(currentUser.id);
+            const statusClass = order.status === '待确认' ? '0' : order.status === '配送中' ? '1' : '2';
+            
+            document.getElementById('orderDetail').innerHTML = `
+                <div style="font-size:13px;line-height:2;">
+                    <p><strong>订单号：</strong>${order.id}</p>
+                    <p><strong>状态：</strong><span class="order-status status-${statusClass}">${order.status}</span></p>
+                    <p><strong>收货地址：</strong>${order.address}</p>
+                    <p><strong>联系人：</strong>${order.contact} ${order.contactPhone}</p>
+                    <p><strong>预估数量：</strong>${order.amount}方</p>
+                    ${order.estimatedTime ? `<p><strong>预计送达：</strong>${order.estimatedTime}</p>` : ''}
+                    ${order.actualAmount ? `<p><strong>实际送货：</strong>${order.actualAmount}方</p>` : ''}
+                    ${order.remark ? `<p><strong>备注：</strong>${order.remark}</p>` : ''}
+                    ${order.amountMoney ? `
+                        <div style="margin-top:15px;padding:12px;background:#f7fafc;border-radius:8px;">
+                            <p><strong>单价：</strong>${price}元/方</p>
+                            <p><strong>总金额：</strong><span style="color:#e53e3e;font-size:18px;">¥${order.amountMoney.toFixed(2)}</span></p>
+                        </div>
+                    ` : ''}
+                    <p style="margin-top:12px;font-size:11px;color:#999;">
+                        下单：${new Date(order.createdAt).toLocaleString('zh-CN')}
+                    </p>
+                </div>
+            `;
+            
+            document.getElementById('orderModal').classList.add('show');
+        }
+        
+        function closeModal() {
+            document.getElementById('orderModal').classList.remove('show');
+        }
+        
+        function showToast(msg) {
+            const old = document.querySelector('.toast');
+            if (old) old.remove();
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2500);
+        }
+        
+        checkLogin();
+        
+        setInterval(() => {
+            if (currentUser) loadOrders();
+        }, 10000);
+    </script>
+</body>
+</html>

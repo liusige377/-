@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LNG配送 - 配送端</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #234e52 0%, #285e61 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .header {
+            background: linear-gradient(135deg, #38a169, #48bb78);
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 { font-size: 20px; margin-bottom: 5px; }
+        .header .sub { font-size: 12px; opacity: 0.9; }
+        
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 15px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        
+        /* 登录 */
+        .login-page { padding: 30px 20px; }
+        .login-box {
+            background: #fff;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        .login-box h2 { text-align: center; color: #38a169; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 8px; }
+        .form-group input {
+            width: 100%;
+            padding: 14px 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .btn-login { background: linear-gradient(135deg, #38a169, #48bb78); color: #fff; }
+        .btn-complete { background: linear-gradient(135deg, #3182ce, #4299e1); color: #fff; }
+        .btn-success { background: linear-gradient(135deg, #38a169, #48bb78); color: #fff; }
+        .test-hint {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #999;
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+        
+        /* 主页 */
+        .main-page { display: none; }
+        .content { padding: 15px; }
+        
+        /* 统计 */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            color: #fff;
+        }
+        .stat-card .num { font-size: 24px; font-weight: bold; }
+        .stat-card .label { font-size: 12px; opacity: 0.8; margin-top: 5px; }
+        
+        /* 订单列表 */
+        .order-section { margin-bottom: 20px; }
+        .section-title {
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .order-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .order-id { font-weight: bold; color: #2d3748; font-size: 14px; }
+        .order-status {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .status-pending { background: #feebc8; color: #c05621; }
+        .status-delivering { background: #bee3f8; color: #2b6cb0; }
+        .status-done { background: #c6f6d5; color: #276749; }
+        
+        .order-info {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.9;
+        }
+        .order-info .highlight { color: #2b6cb0; font-weight: bold; }
+        
+        .order-actions { margin-top: 12px; display: flex; gap: 10px; }
+        .order-actions button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: rgba(255,255,255,0.6);
+        }
+        .empty-state span { font-size: 40px; display: block; margin-bottom: 10px; }
+        
+        /* 完成配送弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: #fff;
+            border-radius: 15px;
+            padding: 25px;
+            width: 90%;
+            max-width: 380px;
+        }
+        .modal-title { font-size: 18px; text-align: center; margin-bottom: 20px; color: #2d3748; }
+        .modal-info {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .form-item { margin-bottom: 15px; }
+        .form-item label { display: block; font-size: 14px; color: #666; margin-bottom: 8px; }
+        .form-item input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-btns button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+        .btn-cancel { background: #e2e8f0; color: #4a5568; }
+        
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 15px 30px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录页 -->
+    <div class="login-page" id="loginPage">
+        <div class="login-box">
+            <h2>🚚 LNG配送端</h2>
+            <div class="form-group">
+                <label>手机号</label>
+                <input type="tel" id="phone" placeholder="请输入手机号">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="password" placeholder="请输入密码">
+            </div>
+            <button class="btn btn-login" onclick="login()">登录</button>
+            <div class="test-hint">
+                测试账号：13800138001 / 123456
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主页 -->
+    <div class="main-page" id="mainPage">
+        <div class="header">
+            <h1>🚛 LNG配送管理系统</h1>
+            <div class="sub">成都市鑫腾飞气体有限公司</div>
+        </div>
+        
+        <div class="user-info">
+            <div>
+                <span id="driverName">司机</span>
+                <span style="margin-left:10px;font-size:12px;opacity:0.8;" id="driverPhone">-</span>
+            </div>
+            <div style="cursor:pointer;" onclick="logout()">退出</div>
+        </div>
+        
+        <div class="content">
+            <!-- 统计 -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="num" id="statPending">0</div>
+                    <div class="label">待配送</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num" id="statToday">0</div>
+                    <div class="label">今日完成</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num" id="statTotal">0</div>
+                    <div class="label">累计完成</div>
+                </div>
+            </div>
+            
+            <!-- 待配送订单 -->
+            <div class="order-section">
+                <div class="section-title">📦 待配送订单</div>
+                <div id="pendingList"></div>
+            </div>
+            
+            <!-- 历史记录 -->
+            <div class="order-section">
+                <div class="section-title">📋 历史配送记录</div>
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 完成配送弹窗 -->
+    <div class="modal" id="completeModal">
+        <div class="modal-content">
+            <div class="modal-title">📝 填写实际送货量</div>
+            <div class="modal-info" id="modalInfo"></div>
+            <div class="form-item">
+                <label>实际送货数量（方）</label>
+                <input type="number" id="actualAmount" placeholder="请输入实际送货数量" step="0.01">
+            </div>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-success" onclick="confirmComplete()">确认完成</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        let currentDriver = null;
+        let currentOrderId = null;
+        
+        // 检查登录
+        function checkLogin() {
+            const saved = localStorage.getItem('lng_driver_login');
+            if (saved) {
+                currentDriver = JSON.parse(saved);
+                showMainPage();
+            }
+        }
+        
+        // 登录
+        function login() {
+            const phone = document.getElementById('phone').value.trim();
+            const password = document.getElementById('password').value;
+            
+            if (!phone || !password) {
+                showToast('请输入手机号和密码');
+                return;
+            }
+            
+            const driver = LNG_DB.getDriverByPhone(phone);
+            if (!driver || driver.password !== password) {
+                showToast('手机号或密码错误');
+                return;
+            }
+            
+            currentDriver = driver;
+            localStorage.setItem('lng_driver_login', JSON.stringify(driver));
+            showMainPage();
+        }
+        
+        // 显示主页
+        function showMainPage() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('mainPage').style.display = 'block';
+            document.getElementById('driverName').textContent = currentDriver.name;
+            document.getElementById('driverPhone').textContent = currentDriver.phone;
+            
+            loadOrders();
+        }
+        
+        // 退出
+        function logout() {
+            localStorage.removeItem('lng_driver_login');
+            location.reload();
+        }
+        
+        // 加载订单
+        function loadOrders() {
+            const allOrders = LNG_DB.getOrders();
+            
+            // 待配送
+            const pending = allOrders.filter(o => o.status === '待确认' || o.status === '配送中');
+            renderPendingOrders(pending);
+            
+            // 历史
+            const history = allOrders.filter(o => o.driverId === currentDriver.id && o.status === '已完成');
+            history.sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+            renderHistory(history);
+            
+            // 统计
+            const today = new Date().toDateString();
+            const todayCount = history.filter(o => new Date(o.completedAt).toDateString() === today).length;
+            
+            document.getElementById('statPending').textContent = pending.length;
+            document.getElementById('statToday').textContent = todayCount;
+            document.getElementById('statTotal').textContent = history.length;
+        }
+        
+        // 渲染待配送
+        function renderPendingOrders(orders) {
+            const list = document.getElementById('pendingList');
+            
+            if (orders.length === 0) {
+                list.innerHTML = '<div class="empty-state"><span>✅</span><p>暂无待配送订单</p></div>';
+                return;
+            }
+            
+            let html = '';
+            orders.forEach(o => {
+                const isMyOrder = o.driverId === currentDriver.id;
+                
+                html += `
+                    <div class="order-card">
+                        <div class="order-header">
+                            <span class="order-id">${o.id}</span>
+                            <span class="order-status ${o.status === '待确认' ? 'status-pending' : 'status-delivering'}">
+                                ${o.status}
+                            </span>
+                        </div>
+                        <div class="order-info">
+                            <div><span class="highlight">客户：</span>${o.clientName}</div>
+                            <div><span class="highlight">电话：</span>${o.contactPhone}</div>
+                            <div><span class="highlight">地址：</span>${o.address}</div>
+                            <div><span class="highlight">数量：</span>${o.amount}方</div>
+                            ${o.estimatedTime ? `<div><span class="highlight">预计送达：</span>${o.estimatedTime}</div>` : ''}
+                            ${o.remark ? `<div><span class="highlight">备注：</span>${o.remark}</div>` : ''}
+                        </div>
+                        <div class="order-actions">
+                            ${o.status === '待确认' ? `
+                                <button class="btn-login" onclick="acceptOrder('${o.id}')">接单配送</button>
+                            ` : isMyOrder ? `
+                                <button class="btn-complete" onclick="showCompleteModal('${o.id}')">填写送货量</button>
+                            ` : `
+                                <button class="btn-cancel" disabled>其他司机配送中</button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            list.innerHTML = html;
+        }
+        
+        // 渲染历史
+        function renderHistory(orders) {
+            const list = document.getElementById('historyList');
+            
+            if (orders.length === 0) {
+                list.innerHTML = '<div class="empty-state"><span>📋</span><p>暂无配送记录</p></div>';
+                return;
+            }
+            
+            let html = '';
+            orders.slice(0, 10).forEach(o => {
+                html += `
+                    <div class="order-card">
+                        <div class="order-header">
+                            <span class="order-id">${o.id}</span>
+                            <span class="order-status status-done">已完成</span>
+                        </div>
+                        <div class="order-info">
+                            <div><span class="highlight">客户：</span>${o.clientName}</div>
+                            <div><span class="highlight">送货量：</span>${o.actualAmount}方</div>
+                            <div><span class="highlight">完成时间：</span>${new Date(o.completedAt).toLocaleString('zh-CN')}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            list.innerHTML = html;
+        }
+        
+        // 接单
+        function acceptOrder(orderId) {
+            LNG_DB.updateOrder(orderId, {
+                status: '配送中',
+                driverId: currentDriver.id,
+                driverName: currentDriver.name
+            });
+            showToast('接单成功！');
+            loadOrders();
+        }
+        
+        // 显示完成弹窗
+        function showCompleteModal(orderId) {
+            const orders = LNG_DB.getOrders();
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            currentOrderId = orderId;
+            
+            document.getElementById('modalInfo').innerHTML = `
+                <div><strong>客户：</strong>${order.clientName}</div>
+                <div><strong>地址：</strong>${order.address}</div>
+                <div><strong>预估数量：</strong>${order.amount}方</div>
+            `;
+            
+            document.getElementById('actualAmount').value = order.amount;
+            document.getElementById('completeModal').classList.add('show');
+        }
+        
+        // 确认完成
+        function confirmComplete() {
+            const actualAmount = parseFloat(document.getElementById('actualAmount').value);
+            if (!actualAmount || actualAmount <= 0) {
+                showToast('请输入正确的送货数量');
+                return;
+            }
+            
+            const order = LNG_DB.updateOrder(currentOrderId, {
+                status: '已完成',
+                actualAmount: actualAmount,
+                completedAt: new Date().toISOString()
+            });
+            
+            // 计算金额
+            if (order) {
+                const amountMoney = actualAmount * LNG_DB.getClientPrice(order.clientId);
+                LNG_DB.updateOrder(currentOrderId, { amountMoney: amountMoney });
+            }
+            
+            showToast('配送完成！');
+            closeModal();
+            loadOrders();
+        }
+        
+        function closeModal() {
+            document.getElementById('completeModal').classList.remove('show');
+            currentOrderId = null;
+        }
+        
+        function showToast(msg) {
+            const old = document.querySelector('.toast');
+            if (old) old.remove();
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2000);
+        }
+        
+        // 启动
+        checkLogin();
+        
+        // 每5秒刷新
+        setInterval(() => {
+            if (currentDriver) loadOrders();
+        }, 5000);
+    </script>
+</body>
+</html>

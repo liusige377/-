@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LNG配送 - 后台管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            font-size: 14px;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a365d, #2c5282);
+            color: #fff;
+            padding: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .header h1 { font-size: 20px; margin-bottom: 5px; }
+        .header .sub { font-size: 12px; opacity: 0.8; }
+        
+        /* 登录 */
+        .login-page { padding: 40px 20px; }
+        .login-box {
+            max-width: 400px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .login-box h2 { text-align: center; color: #1a365d; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 8px; }
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .btn-primary { background: linear-gradient(135deg, #2b6cb0, #3182ce); color: #fff; }
+        .btn-success { background: linear-gradient(135deg, #38a169, #48bb78); color: #fff; }
+        .btn-warning { background: linear-gradient(135deg, #dd6b20, #ed8936); color: #fff; }
+        .btn-danger { background: linear-gradient(135deg, #c53030, #e53e3e); color: #fff; }
+        .btn-sm { padding: 8px 15px; font-size: 13px; }
+        
+        /* 主页 */
+        .main-page { display: none; }
+        
+        /* 导航 */
+        .nav {
+            display: flex;
+            background: #fff;
+            padding: 10px;
+            gap: 5px;
+            overflow-x: auto;
+            border-bottom: 1px solid #eee;
+        }
+        .nav-btn {
+            padding: 10px 15px;
+            border: none;
+            background: #f7fafc;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 13px;
+        }
+        .nav-btn.active { background: #2b6cb0; color: #fff; }
+        
+        /* 内容区 */
+        .content { padding: 15px; }
+        .panel {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .panel-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .stat-card .label { font-size: 12px; color: #666; margin-bottom: 5px; }
+        .stat-card .value { font-size: 24px; font-weight: bold; }
+        .stat-card.gold .value { color: #d69e2e; }
+        .stat-card.blue .value { color: #3182ce; }
+        .stat-card.green .value { color: #38a169; }
+        .stat-card.red .value { color: #e53e3e; }
+        
+        /* 表格 */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table th, .table td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        .table th { background: #f7fafc; font-weight: 600; color: #4a5568; }
+        .table tr:hover { background: #f7fafc; }
+        
+        /* 表单 */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-item { margin-bottom: 10px; }
+        .form-item label { display: block; font-size: 13px; color: #666; margin-bottom: 5px; }
+        .form-item input, .form-item select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        /* 状态标签 */
+        .badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .badge-pending { background: #feebc8; color: #c05621; }
+        .badge-delivering { background: #bee3f8; color: #2b6cb0; }
+        .badge-done { background: #c6f6d5; color: #276749; }
+        
+        /* 弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: #fff;
+            border-radius: 15px;
+            padding: 25px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-title { font-size: 18px; margin-bottom: 20px; }
+        .modal-footer { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-footer button { flex: 1; }
+        
+        /* 报表 */
+        .report-section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        .report-section h3 {
+            font-size: 15px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .report-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed #eee;
+        }
+        .report-row:last-child { border-bottom: none; }
+        .report-row .label { color: #666; }
+        .report-row .value { font-weight: bold; }
+        .report-row .value.red { color: #e53e3e; }
+        .report-row .value.green { color: #38a169; }
+        
+        /* 客户卡片 */
+        .client-card {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .client-card .info { margin-bottom: 10px; }
+        .client-card .name { font-weight: bold; font-size: 15px; }
+        .client-card .phone { color: #666; font-size: 13px; }
+        .client-card .price-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 10px;
+            border-top: 1px dashed #ddd;
+        }
+        .client-card .price {
+            font-size: 18px;
+            color: #e53e3e;
+            font-weight: bold;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 15px 30px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <!-- 登录页 -->
+    <div class="login-page" id="loginPage">
+        <div class="login-box">
+            <h2>⚙️ LNG后台管理系统</h2>
+            <div class="form-group">
+                <label>管理员账号</label>
+                <input type="text" id="username" value="admin" placeholder="请输入账号">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="password" value="admin123" placeholder="请输入密码">
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="login()">登录</button>
+            <p style="text-align:center;margin-top:15px;font-size:12px;color:#999;">
+                测试账号：admin / admin123
+            </p>
+        </div>
+    </div>
+    
+    <!-- 主页 -->
+    <div class="main-page" id="mainPage">
+        <div class="header">
+            <h1>🏭 LNG配送管理系统</h1>
+            <div class="sub">成都市鑫腾飞气体有限公司 · 后台管理</div>
+        </div>
+        
+        <!-- 导航 -->
+        <div class="nav">
+            <button class="nav-btn active" onclick="switchTab('dashboard')">📊 总览</button>
+            <button class="nav-btn" onclick="switchTab('orders')">📦 订单</button>
+            <button class="nav-btn" onclick="switchTab('pending')">⏳ 待审核 <span id="pendingBadge" style="background:#e53e3e;color:#fff;padding:2px 6px;border-radius:10px;font-size:11px;display:none;">0</span></button>
+            <button class="nav-btn" onclick="switchTab('clients')">👥 客户</button>
+            <button class="nav-btn" onclick="switchTab('drivers')">🚚 司机</button>
+            <button class="nav-btn" onclick="switchTab('finance')">💰 财务</button>
+            <button class="nav-btn" onclick="switchTab('settings')">⚙️ 设置</button>
+        </div>
+        
+        <div class="content">
+            <!-- 总览 -->
+            <div class="tab-content active" id="tab-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card gold">
+                        <div class="label">今日收入</div>
+                        <div class="value" id="todayIncome">¥0</div>
+                    </div>
+                    <div class="stat-card blue">
+                        <div class="label">今日订单</div>
+                        <div class="value" id="todayOrders">0</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="label">今日销量</div>
+                        <div class="value" id="todayVolume">0方</div>
+                    </div>
+                    <div class="stat-card red">
+                        <div class="label">待配送</div>
+                        <div class="value" id="pendingCount">0</div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">📋 最新订单</div>
+                    <div id="recentOrders"></div>
+                </div>
+            </div>
+            
+            <!-- 订单管理 -->
+            <div class="tab-content" id="tab-orders">
+                <div class="panel">
+                    <div class="panel-title">
+                        <span>📦 全部订单</span>
+                        <button class="btn btn-sm btn-primary" onclick="loadOrders()">🔄 刷新</button>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <select id="filterStatus" onchange="loadOrders()" style="padding:8px;border-radius:8px;border:1px solid #ddd;">
+                            <option value="">全部状态</option>
+                            <option value="待确认">待确认</option>
+                            <option value="配送中">配送中</option>
+                            <option value="已完成">已完成</option>
+                        </select>
+                    </div>
+                    <div id="orderTable"></div>
+                </div>
+            </div>
+            
+            <!-- 待审核客户 -->
+            <div class="tab-content" id="tab-pending">
+                <div class="panel">
+                    <div class="panel-title">⏳ 客户注册申请待审核</div>
+                    <div id="pendingList"></div>
+                </div>
+            </div>
+            
+            <!-- 客户管理 -->
+            <div class="tab-content" id="tab-clients">
+                <div class="panel">
+                    <div class="panel-title">
+                        <span>👥 客户管理</span>
+                        <button class="btn btn-sm btn-success" onclick="showAddClientModal()">+ 添加客户</button>
+                    </div>
+                    <div id="clientList"></div>
+                </div>
+            </div>
+            
+            <!-- 司机管理 -->
+            <div class="tab-content" id="tab-drivers">
+                <div class="panel">
+                    <div class="panel-title">
+                        <span>🚚 司机管理</span>
+                        <button class="btn btn-sm btn-success" onclick="showAddDriverModal()">+ 添加司机</button>
+                    </div>
+                    <div id="driverList"></div>
+                </div>
+            </div>
+            
+            <!-- 财务报表 -->
+            <div class="tab-content" id="tab-finance">
+                <div class="report-section">
+                    <h3>📅 日期筛选</h3>
+                    <div class="form-row">
+                        <div class="form-item">
+                            <label>开始日期</label>
+                            <input type="date" id="reportStart">
+                        </div>
+                        <div class="form-item">
+                            <label>结束日期</label>
+                            <input type="date" id="reportEnd">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="generateReport()">生成报表</button>
+                </div>
+                
+                <div id="financeReport">
+                    <div class="report-section">
+                        <h3>💰 汇总统计</h3>
+                        <div class="report-row">
+                            <span class="label">总订单数</span>
+                            <span class="value" id="reportOrders">0</span>
+                        </div>
+                        <div class="report-row">
+                            <span class="label">总销量</span>
+                            <span class="value green" id="reportVolume">0 方</span>
+                        </div>
+                        <div class="report-row">
+                            <span class="label">总销售额</span>
+                            <span class="value red" id="reportTotal">¥0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="report-section">
+                        <h3>👥 客户明细</h3>
+                        <div id="reportByClient"></div>
+                    </div>
+                </div>
+                
+                <div style="margin-top:15px;">
+                    <button class="btn btn-success" onclick="exportReport()">📥 导出报表</button>
+                </div>
+            </div>
+            
+            <!-- 系统设置 -->
+            <div class="tab-content" id="tab-settings">
+                <div class="panel">
+                    <div class="panel-title">⚙️ 系统设置</div>
+                    <div class="form-item">
+                        <label>公司名称</label>
+                        <input type="text" id="companyName" onchange="saveSettings()">
+                    </div>
+                    <div class="form-item">
+                        <label>默认单价（元/方）</label>
+                        <input type="number" id="defaultPrice" step="0.01" onchange="saveSettings()">
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">🔧 数据管理</div>
+                    <p style="color:#666;margin-bottom:15px;">注意：清空数据后无法恢复！</p>
+                    <button class="btn btn-danger" onclick="clearAllData()">🗑️ 清空所有数据</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 订单详情弹窗 -->
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <div class="modal-title">📋 订单详情</div>
+            <div id="orderDetailContent"></div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeOrderModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑客户弹窗 -->
+    <div class="modal" id="clientModal">
+        <div class="modal-content">
+            <div class="modal-title" id="clientModalTitle">添加客户</div>
+            <input type="hidden" id="editClientId">
+            <div class="form-item">
+                <label>客户名称</label>
+                <input type="text" id="clientName" placeholder="请输入客户名称">
+            </div>
+            <div class="form-item">
+                <label>手机号</label>
+                <input type="tel" id="clientPhone" placeholder="请输入手机号">
+            </div>
+            <div class="form-item">
+                <label>收货地址</label>
+                <input type="text" id="clientAddress" placeholder="请输入收货地址">
+            </div>
+            <div class="form-item">
+                <label>联系人</label>
+                <input type="text" id="clientContact" placeholder="请输入联系人">
+            </div>
+            <div class="form-item">
+                <label>专属单价（元/方）</label>
+                <input type="number" id="clientPrice" step="0.01" placeholder="留空使用默认单价">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeClientModal()">取消</button>
+                <button class="btn btn-success" onclick="saveClient()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加司机弹窗 -->
+    <div class="modal" id="driverModal">
+        <div class="modal-content">
+            <div class="modal-title">添加司机</div>
+            <div class="form-item">
+                <label>司机姓名</label>
+                <input type="text" id="driverName" placeholder="请输入司机姓名">
+            </div>
+            <div class="form-item">
+                <label>手机号</label>
+                <input type="tel" id="driverPhone" placeholder="请输入手机号">
+            </div>
+            <div class="form-item">
+                <label>登录密码</label>
+                <input type="password" id="driverPassword" placeholder="请输入密码">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeDriverModal()">取消</button>
+                <button class="btn btn-success" onclick="saveDriver()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        let currentReport = null;
+        
+        // 登录
+        function login() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            if (u === 'admin' && p === 'admin123') {
+                localStorage.setItem('lng_admin_login', 'true');
+                showMainPage();
+            } else {
+                showToast('账号或密码错误');
+            }
+        }
+        
+        // 检查登录
+        function checkLogin() {
+            if (localStorage.getItem('lng_admin_login') === 'true') {
+                showMainPage();
+            }
+        }
+        
+        // 显示主页
+        function showMainPage() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('mainPage').style.display = 'block';
+            loadDashboard();
+            loadSettings();
+        }
+        
+        // 切换tab
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            event.target.closest('.nav-btn').classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            
+            switch(tab) {
+                case 'dashboard': loadDashboard(); break;
+                case 'orders': loadOrders(); break;
+                case 'pending': loadPending(); break;
+                case 'clients': loadClients(); break;
+                case 'drivers': loadDrivers(); break;
+                case 'finance': initFinance(); break;
+            }
+        }
+        
+        // ==================== 总览 ====================
+        function loadDashboard() {
+            const orders = LNG_DB.getOrders();
+            const today = new Date().toDateString();
+            
+            // 今日数据
+            const todayOrders = orders.filter(o => {
+                const d = new Date(o.createdAt).toDateString();
+                return d === today && o.status === '已完成';
+            });
+            
+            const todayIncome = todayOrders.reduce((sum, o) => sum + (o.amountMoney || 0), 0);
+            const todayVolume = todayOrders.reduce((sum, o) => sum + (o.actualAmount || 0), 0);
+            const pendingCount = orders.filter(o => o.status === '待确认' || o.status === '配送中').length;
+            
+            document.getElementById('todayIncome').textContent = '¥' + todayIncome.toFixed(0);
+            document.getElementById('todayOrders').textContent = todayOrders.length;
+            document.getElementById('todayVolume').textContent = todayVolume + '方';
+            document.getElementById('pendingCount').textContent = pendingCount;
+            
+            // 最新订单
+            const recent = orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+            renderRecentOrders(recent);
+        }
+        
+        // ==================== 待审核客户 ====================
+        function loadPending() {
+            const pending = LNG_DB.getPendingClientsList();
+            const container = document.getElementById('pendingList');
+            const badge = document.getElementById('pendingBadge');
+            
+            // 更新徽章
+            if (pending.length > 0) {
+                badge.textContent = pending.length;
+                badge.style.display = 'inline';
+            } else {
+                badge.style.display = 'none';
+            }
+            
+            if (pending.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#999;padding:30px;">暂无待审核申请</p>';
+                return;
+            }
+            
+            let html = '';
+            pending.forEach(p => {
+                html += `
+                    <div class="client-card" style="border-left:4px solid #ed8936;">
+                        <div class="info">
+                            <div class="name">${p.name}</div>
+                            <div class="phone">📱 ${p.phone}</div>
+                            <div style="font-size:12px;color:#666;margin-top:5px;">📍 ${p.address || '-'}</div>
+                            ${p.remark ? `<div style="font-size:12px;color:#e53e3e;margin-top:5px;">📝 备注：${p.remark}</div>` : ''}
+                        </div>
+                        <div style="margin-top:10px;display:flex;gap:10px;">
+                            <button class="btn btn-sm btn-success" onclick="approveClient('${p.id}')">✅ 通过</button>
+                            <button class="btn btn-sm btn-danger" onclick="rejectClient('${p.id}')">❌ 拒绝</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function approveClient(pendingId) {
+            const result = LNG_DB.approveClient(pendingId);
+            if (result.success) {
+                showToast(`审核通过！客户 ${result.client.name} 已创建`);
+                loadPending();
+                loadDashboard();
+            } else {
+                showToast(result.msg);
+            }
+        }
+        
+        function rejectClient(pendingId) {
+            const reason = prompt('请输入拒绝原因（可选）：');
+            const result = LNG_DB.rejectClient(pendingId, reason || '未说明');
+            if (result.success) {
+                showToast('已拒绝该申请');
+                loadPending();
+            }
+        }
+        
+        // 更新首页徽章
+        function updatePendingBadge() {
+            const pending = LNG_DB.getPendingClientsList();
+            const badge = document.getElementById('pendingBadge');
+            if (pending.length > 0) {
+                badge.textContent = pending.length;
+                badge.style.display = 'inline';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+            const container = document.getElementById('recentOrders');
+            
+            if (orders.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">暂无订单</p>';
+                return;
+            }
+            
+            let html = '<table class="table"><thead><tr><th>订单号</th><th>客户</th><th>数量</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+            orders.forEach(o => {
+                const badgeClass = o.status === '待确认' ? 'badge-pending' : o.status === '配送中' ? 'badge-delivering' : 'badge-done';
+                html += `
+                    <tr>
+                        <td>${o.id}</td>
+                        <td>${o.clientName}</td>
+                        <td>${o.amount}方</td>
+                        <td><span class="badge ${badgeClass}">${o.status}</span></td>
+                        <td><button class="btn btn-sm btn-primary" onclick="showOrderDetail('${o.id}')">详情</button></td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+        // ==================== 订单管理 ====================
+        function loadOrders() {
+            const filter = document.getElementById('filterStatus').value;
+            let orders = LNG_DB.getOrders();
+            
+            if (filter) {
+                orders = orders.filter(o => o.status === filter);
+            }
+            
+            orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            
+            const container = document.getElementById('orderTable');
+            
+            if (orders.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#999;padding:30px;">暂无订单</p>';
+                return;
+            }
+            
+            let html = '<table class="table"><thead><tr><th>订单号</th><th>客户</th><th>数量</th><th>实际</th><th>金额</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+            orders.forEach(o => {
+                const badgeClass = o.status === '待确认' ? 'badge-pending' : o.status === '配送中' ? 'badge-delivering' : 'badge-done';
+                const price = LNG_DB.getClientPrice(o.clientId);
+                html += `
+                    <tr>
+                        <td>${o.id.slice(-6)}</td>
+                        <td>${o.clientName}<br><small style="color:#666">${o.address.slice(0, 10)}...</small></td>
+                        <td>${o.amount}方</td>
+                        <td>${o.actualAmount ? o.actualAmount + '方' : '-'}</td>
+                        <td>${o.amountMoney ? '¥' + o.amountMoney.toFixed(0) : '-'}</td>
+                        <td><span class="badge ${badgeClass}">${o.status}</span></td>
+                        <td>
+                            ${o.status === '待确认' ? `<button class="btn btn-sm btn-warning" onclick="showConfirmOrder('${o.id}')">确认</button> ` : ''}
+                            <button class="btn btn-sm btn-primary" onclick="showOrderDetail('${o.id}')">详情</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+        function showOrderDetail(orderId) {
+            const orders = LNG_DB.getOrders();
+            const o = orders.find(x => x.id === orderId);
+            if (!o) return;
+            
+            const price = LNG_DB.getClientPrice(o.clientId);
+            const badgeClass = o.status === '待确认' ? 'badge-pending' : o.status === '配送中' ? 'badge-delivering' : 'badge-done';
+            
+            document.getElementById('orderDetailContent').innerHTML = `
+                <div style="line-height:2;font-size:14px;">
+                    <p><strong>订单号：</strong>${o.id}</p>
+                    <p><strong>状态：</strong><span class="badge ${badgeClass}">${o.status}</span></p>
+                    <p><strong>客户：</strong>${o.clientName} (${o.clientPhone})</p>
+                    <p><strong>地址：</strong>${o.address}</p>
+                    <p><strong>联系人：</strong>${o.contact} (${o.contactPhone})</p>
+                    <p><strong>预估数量：</strong>${o.amount}方</p>
+                    <p><strong>期望送达：</strong>${o.expectTime || '-'}</p>
+                    ${o.driverName ? `<p><strong>配送司机：</strong>${o.driverName}</p>` : ''}
+                    ${o.estimatedTime ? `<p><strong>预计送达：</strong>${o.estimatedTime}</p>` : ''}
+                    ${o.actualAmount ? `<p><strong>实际送货：</strong>${o.actualAmount}方</p>` : ''}
+                    ${o.amountMoney ? `<p><strong>单价：</strong>${price}元/方</p>` : ''}
+                    ${o.amountMoney ? `<p><strong>总金额：</strong><span style="color:#e53e3e;font-weight:bold;">¥${o.amountMoney.toFixed(2)}</span></p>` : ''}
+                    ${o.remark ? `<p><strong>备注：</strong>${o.remark}</p>` : ''}
+                    <p style="color:#999;font-size:12px;margin-top:15px;">下单时间：${new Date(o.createdAt).toLocaleString('zh-CN')}</p>
+                </div>
+            `;
+            
+            document.getElementById('orderModal').classList.add('show');
+        }
+        
+        function showConfirmOrder(orderId) {
+            const estTime = prompt('请输入预计送达时间（格式：YYYY-MM-DD HH:mm）：', new Date().toLocaleString('zh-CN').slice(0, 16));
+            if (estTime) {
+                LNG_DB.updateOrder(orderId, { estimatedTime: estTime });
+                showToast('已确认订单，设置预计送达时间');
+                loadOrders();
+                loadDashboard();
+            }
+        }
+        
+        function closeOrderModal() {
+            document.getElementById('orderModal').classList.remove('show');
+        }
+        
+        // ==================== 客户管理 ====================
+        function loadClients() {
+            const clients = LNG_DB.getClients();
+            const prices = LNG_DB.getPrices();
+            const settings = LNG_DB.getSettings();
+            
+            const container = document.getElementById('clientList');
+            
+            if (clients.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#999;padding:30px;">暂无客户</p>';
+                return;
+            }
+            
+            let html = '';
+            clients.forEach(c => {
+                const price = prices[c.id] || settings.defaultPrice;
+                const orders = LNG_DB.getOrdersByClient(c.id);
+                const totalSpent = orders.reduce((sum, o) => sum + (o.amountMoney || 0), 0);
+                
+                html += `
+                    <div class="client-card">
+                        <div class="info">
+                            <div class="name">${c.name}</div>
+                            <div class="phone">📱 ${c.phone} | 📍 ${c.address || '-'}</div>
+                        </div>
+                        <div class="price-info">
+                            <div>
+                                <div style="font-size:12px;color:#666;">专属单价</div>
+                                <div class="price">¥${price}/方</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="font-size:12px;color:#666;">累计消费</div>
+                                <div style="font-weight:bold;color:#38a169;">¥${totalSpent.toFixed(0)}</div>
+                            </div>
+                        </div>
+                        <div style="margin-top:10px;display:flex;gap:10px;">
+                            <button class="btn btn-sm btn-primary" onclick="editClient('${c.id}')">编辑</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function showAddClientModal() {
+            document.getElementById('clientModalTitle').textContent = '添加客户';
+            document.getElementById('editClientId').value = '';
+            document.getElementById('clientName').value = '';
+            document.getElementById('clientPhone').value = '';
+            document.getElementById('clientAddress').value = '';
+            document.getElementById('clientContact').value = '';
+            document.getElementById('clientPrice').value = '';
+            document.getElementById('clientModal').classList.add('show');
+        }
+        
+        function editClient(clientId) {
+            const c = LNG_DB.getClientById(clientId);
+            if (!c) return;
+            
+            document.getElementById('clientModalTitle').textContent = '编辑客户';
+            document.getElementById('editClientId').value = clientId;
+            document.getElementById('clientName').value = c.name;
+            document.getElementById('clientPhone').value = c.phone;
+            document.getElementById('clientAddress').value = c.address || '';
+            document.getElementById('clientContact').value = c.contact || '';
+            document.getElementById('clientPrice').value = LNG_DB.getClientPrice(clientId);
+            document.getElementById('clientModal').classList.add('show');
+        }
+        
+        function saveClient() {
+            const id = document.getElementById('editClientId').value;
+            const name = document.getElementById('clientName').value.trim();
+            const phone = document.getElementById('clientPhone').value.trim();
+            const address = document.getElementById('clientAddress').value.trim();
+            const contact = document.getElementById('clientContact').value.trim();
+            const price = parseFloat(document.getElementById('clientPrice').value) || LNG_DB.getSettings().defaultPrice;
+            
+            if (!name || !phone) {
+                showToast('请填写客户名称和手机号');
+                return;
+            }
+            
+            if (id) {
+                LNG_DB.updateClient(id, { name, phone, address, contact });
+                LNG_DB.setClientPrice(id, price);
+            } else {
+                const newClient = LNG_DB.addClient({ name, phone, address, contact, contactPhone: phone });
+                LNG_DB.setClientPrice(newClient.id, price);
+            }
+            
+            showToast('保存成功');
+            closeClientModal();
+            loadClients();
+        }
+        
+        function closeClientModal() {
+            document.getElementById('clientModal').classList.remove('show');
+        }
+        
+        // ==================== 司机管理 ====================
+        function loadDrivers() {
+            const drivers = LNG_DB.getDrivers();
+            const container = document.getElementById('driverList');
+            
+            if (drivers.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#999;padding:30px;">暂无司机</p>';
+                return;
+            }
+            
+            let html = '<table class="table"><thead><tr><th>姓名</th><th>手机号</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+            drivers.forEach(d => {
+                const orderCount = LNG_DB.getOrdersByDriver(d.id).filter(o => o.status === '已完成').length;
+                html += `
+                    <tr>
+                        <td>${d.name}</td>
+                        <td>${d.phone}</td>
+                        <td><span class="badge badge-done">${d.status}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="editDriver('${d.id}')">编辑</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+        function showAddDriverModal() {
+            document.getElementById('driverName').value = '';
+            document.getElementById('driverPhone').value = '';
+            document.getElementById('driverPassword').value = '';
+            document.getElementById('driverModal').classList.add('show');
+        }
+        
+        function saveDriver() {
+            const name = document.getElementById('driverName').value.trim();
+            const phone = document.getElementById('driverPhone').value.trim();
+            const password = document.getElementById('driverPassword').value;
+            
+            if (!name || !phone || !password) {
+                showToast('请填写完整信息');
+                return;
+            }
+            
+            const drivers = LNG_DB.getDrivers();
+            drivers.push({
+                id: 'D' + Date.now(),
+                name, phone, password,
+                status: '正常'
+            });
+            LNG_DB.saveDrivers(drivers);
+            
+            showToast('添加成功');
+            closeDriverModal();
+            loadDrivers();
+        }
+        
+        function closeDriverModal() {
+            document.getElementById('driverModal').classList.remove('show');
+        }
+        
+        // ==================== 财务 ====================
+        function initFinance() {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            
+            document.getElementById('reportStart').value = firstDay.toISOString().slice(0, 10);
+            document.getElementById('reportEnd').value = today.toISOString().slice(0, 10);
+            generateReport();
+        }
+        
+        function generateReport() {
+            const start = document.getElementById('reportStart').value;
+            const end = document.getElementById('reportEnd').value;
+            
+            if (!start || !end) {
+                showToast('请选择日期范围');
+                return;
+            }
+            
+            currentReport = LNG_DB.getFinancialReport(start, end);
+            
+            document.getElementById('reportOrders').textContent = currentReport.totalOrders;
+            document.getElementById('reportVolume').textContent = currentReport.totalVolume + ' 方';
+            document.getElementById('reportTotal').textContent = '¥' + currentReport.totalAmount.toFixed(2);
+            
+            // 客户明细
+            const byClientContainer = document.getElementById('reportByClient');
+            const clients = Object.keys(currentReport.byClient);
+            
+            if (clients.length === 0) {
+                byClientContainer.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">该时间段内无完成订单</p>';
+                return;
+            }
+            
+            let html = '<table class="table"><thead><tr><th>客户</th><th>订单数</th><th>销量</th><th>金额</th></tr></thead><tbody>';
+            clients.forEach(clientId => {
+                const c = currentReport.byClient[clientId];
+                html += `
+                    <tr>
+                        <td>${c.name}</td>
+                        <td>${c.orders}</td>
+                        <td>${c.volume}方</td>
+                        <td style="color:#e53e3e;font-weight:bold;">¥${c.amount.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            byClientContainer.innerHTML = html;
+        }
+        
+        function exportReport() {
+            if (!currentReport) {
+                showToast('请先生成报表');
+                return;
+            }
+            
+            let content = 'LNG配送管理系统 - 财务报表\n';
+            content += '==========================\n\n';
+            content += `日期范围：${document.getElementById('reportStart').value} 至 ${document.getElementById('reportEnd').value}\n\n`;
+            content += `总订单数：${currentReport.totalOrders}\n`;
+            content += `总销量：${currentReport.totalVolume} 方\n`;
+            content += `总销售额：¥${currentReport.totalAmount.toFixed(2)}\n\n`;
+            content += '【客户明细】\n';
+            content += '------------------\n';
+            
+            const clients = Object.keys(currentReport.byClient);
+            clients.forEach(clientId => {
+                const c = currentReport.byClient[clientId];
+                content += `${c.name}：${c.orders}单，${c.volume}方，¥${c.amount.toFixed(2)}\n`;
+            });
+            
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `LNG报表_${new Date().toISOString().slice(0,10)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast('报表已导出');
+        }
+        
+        // ==================== 设置 ====================
+        function loadSettings() {
+            const s = LNG_DB.getSettings();
+            document.getElementById('companyName').value = s.companyName || '';
+            document.getElementById('defaultPrice').value = s.defaultPrice || '';
+        }
+        
+        function saveSettings() {
+            const settings = {
+                companyName: document.getElementById('companyName').value,
+                defaultPrice: parseFloat(document.getElementById('defaultPrice').value) || 8.5
+            };
+            LNG_DB.saveSettings(settings);
+            showToast('设置已保存');
+        }
+        
+        function clearAllData() {
+            if (confirm('确定要清空所有数据吗？此操作不可恢复！')) {
+                LNG_DB.clearAll();
+                showToast('数据已清空');
+                location.reload();
+            }
+        }
+        
+        function showToast(msg) {
+            const old = document.querySelector('.toast');
+            if (old) old.remove();
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2000);
+        }
+        
+        // 启动
+        checkLogin();
+        updatePendingBadge();
+        
+        // 每30秒自动刷新
+        setInterval(() => {
+            if (document.getElementById('mainPage').style.display === 'block') {
+                loadDashboard();
+                updatePendingBadge();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
